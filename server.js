@@ -9,6 +9,9 @@ const { FRONTEND_URL, corsOptions } = require('./config/cors');
 const apiRoutes = require('./routes');
 const initSocket = require('./socket');
 const { startGpsSimulator } = require('./services/gpsSimulator');
+const {
+  startTeacherSeatReleaseScheduler,
+} = require('./services/teacherSeatReleaseScheduler');
 
 const app = express();
 const server = http.createServer(app);
@@ -42,6 +45,7 @@ async function start() {
 
   initSocket(io);
   startGpsSimulator(io);
+  await startTeacherSeatReleaseScheduler(io);
 
   server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
