@@ -10,6 +10,14 @@ const Bus = require('../models/Bus');
 const Schedule = require('../models/Schedule');
 const ScheduleBlock = require('../models/ScheduleBlock');
 const User = require('../models/User');
+const Trip = require('../models/Trip');
+const SeatBooking = require('../models/SeatBooking');
+const BookingSettings = require('../models/BookingSettings');
+const {
+  DEFAULT_TOTAL_SEATS,
+  DEFAULT_TEACHER_SEAT_COUNT,
+  DEFAULT_NO_SHOW_FINE_TK,
+} = require('../config/booking');
 
 const scheduleBlocksSeed = [
   { routeId: 'route-1', routeLabel: 'Route 1', dayType: 'weekday', startTime: '7:00 AM', endTime: '9:00 PM', frequency: '20 mins', totalTrips: 42, busesRequired: 6 },
@@ -25,6 +33,7 @@ const usersSeed = [
   { name: 'Fatima Khan', email: 'fatima@diu.edu.bd', studentId: '201-15-12346', phone: '+880 1711-123457', role: 'student', password: 'student123' },
   { name: 'Mohammad Ali', email: 'ali@diu.edu.bd', studentId: 'DRV-001', phone: '+880 1711-123458', role: 'driver', password: 'driver123' },
   { name: 'Nadia Islam', email: 'nadia@diu.edu.bd', studentId: '201-15-12347', phone: '+880 1711-123460', role: 'student', password: 'student123' },
+  { name: 'Dr. Karim Hossain', email: 'teacher@diu.edu.bd', studentId: 'TCH-001', phone: '+880 1711-123461', role: 'teacher', password: 'teacher123' },
 ];
 
 const routesSeed = JSON.parse(
@@ -150,6 +159,10 @@ async function seed() {
     dropCollectionIfExists('schedules'),
     dropCollectionIfExists('scheduleblocks'),
     dropCollectionIfExists('users'),
+    dropCollectionIfExists('trips'),
+    dropCollectionIfExists('seatbookings'),
+    dropCollectionIfExists('fines'),
+    dropCollectionIfExists('bookingsettings'),
   ]);
   console.log('Cleared existing collections');
 
@@ -204,6 +217,58 @@ async function seed() {
     });
   }
   console.log(`Created ${usersSeed.length} sample users`);
+
+  await BookingSettings.create({ noShowFineTk: DEFAULT_NO_SHOW_FINE_TK });
+  console.log(`Created BookingSettings (noShowFineTk: ${DEFAULT_NO_SHOW_FINE_TK})`);
+
+  const now = Date.now();
+  const tripA = await Trip.create({
+    busId: 'BUS-001',
+    routeId: 'route-1',
+    routeLabel: 'Route 1: Ashulia → Dhanmondi',
+    direction: 'outbound',
+    departureAt: new Date(now + 15 * 60 * 1000),
+    status: 'scheduled',
+    totalSeats: DEFAULT_TOTAL_SEATS,
+    teacherSeatCount: DEFAULT_TEACHER_SEAT_COUNT,
+  });
+
+  const tripB = await Trip.create({
+    busId: 'BUS-004',
+    routeId: 'route-1',
+    routeLabel: 'Route 1: Dhanmondi → Ashulia',
+    direction: 'return',
+    departureAt: new Date(now + 2 * 60 * 60 * 1000),
+    status: 'scheduled',
+    totalSeats: DEFAULT_TOTAL_SEATS,
+    teacherSeatCount: DEFAULT_TEACHER_SEAT_COUNT,
+  });
+  console.log(`Created demo trips: ${tripA._id} (outbound BUS-001), ${tripB._id} (return BUS-004)`);
+
+  const studentAhmed = await User.findOne({ email: 'ahmed@diu.edu.bd' });
+  const studentFatima = await User.findOne({ email: 'fatima@diu.edu.bd' });
+
+  if (studentAhmed && studentFatima) {
+    await SeatBooking.insertMany([
+      {
+        tripId: tripA._id,
+        userId: studentAhmed._id,
+        userName: studentAhmed.name,
+        userRole: 'student',
+        seatNo: 12,
+        status: 'booked',
+      },
+      {
+        tripId: tripA._id,
+        userId: studentFatima._id,
+        userName: studentFatima.name,
+        userRole: 'student',
+        seatNo: 13,
+        status: 'booked',
+      },
+    ]);
+    console.log('Pre-booked seats 12–13 on Trip A for demo students');
+  }
 
   console.log('Seed completed successfully');
   await mongoose.disconnect();

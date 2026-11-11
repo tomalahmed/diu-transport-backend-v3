@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const { sessions } = require('../middleware/auth');
 
 function initSocket(io) {
@@ -22,6 +23,22 @@ function initSocket(io) {
       socket.data.userId = session.user.id;
       socket.join(`user:${session.user.id}`);
       socket.emit('authenticated', { userId: session.user.id });
+    });
+
+    socket.on('joinTrip', ({ tripId } = {}) => {
+      if (!tripId || !mongoose.Types.ObjectId.isValid(tripId)) {
+        socket.emit('joinTripError', { message: 'Invalid tripId' });
+        return;
+      }
+      const room = `trip:${tripId}`;
+      socket.join(room);
+      socket.emit('joinedTrip', { tripId: String(tripId) });
+    });
+
+    socket.on('leaveTrip', ({ tripId } = {}) => {
+      if (!tripId) return;
+      socket.leave(`trip:${tripId}`);
+      socket.emit('leftTrip', { tripId: String(tripId) });
     });
 
     socket.on('updateLocation', (data) => {

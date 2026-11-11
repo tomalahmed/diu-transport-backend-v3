@@ -11,6 +11,10 @@ const contactRouter = require('./contact.routes');
 const subscriptionsRouter = require('./subscriptions.routes');
 const demoRouter = require('./demo.routes');
 const assistantRouter = require('./assistant.routes');
+const tripsRouter = require('./trips.routes');
+const bookingsRouter = require('./bookings.routes');
+const finesRouter = require('./fines.routes');
+const bookingSettingsRouter = require('./bookingSettings.routes');
 
 const router = express.Router();
 
@@ -32,5 +36,9 @@ router.use('/contact', contactRouter);
 router.use('/subscriptions', subscriptionsRouter);
 router.use('/demo', demoRouter);
 router.use('/assistant', assistantRouter);
+router.use('/trips', tripsRouter);
+router.use('/bookings', bookingsRouter);
+router.use('/fines', finesRouter);
+router.use('/booking-settings', bookingSettingsRouter);
 
 module.exports = router;

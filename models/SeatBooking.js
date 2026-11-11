@@ -29,7 +29,10 @@ const seatBookingSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const activeSeatFilter = { status: { $ne: 'cancelled' } };
+// MongoDB partial indexes do not support $ne — enumerate non-cancelled statuses.
+const activeSeatFilter = {
+  status: { $in: ['booked', 'boarded', 'no_show'] },
+};
 
 seatBookingSchema.index(
   { tripId: 1, seatNo: 1 },

@@ -6,6 +6,16 @@ const connectDB = async () => {
   try {
     await mongoose.connect(uri);
     console.log(`MongoDB connected (${mongoose.connection.name})`);
+
+    // Ensure partial unique indexes for seat bookings (and other schema indexes).
+    const SeatBooking = require('../models/SeatBooking');
+    const Trip = require('../models/Trip');
+    const Fine = require('../models/Fine');
+    await Promise.all([
+      SeatBooking.syncIndexes(),
+      Trip.syncIndexes(),
+      Fine.syncIndexes(),
+    ]);
   } catch (error) {
     console.error('MongoDB connection error:', error.message);
     process.exit(1);
