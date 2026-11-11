@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, default: '' },
     role: {
       type: String,
-      enum: ['admin', 'student', 'driver'],
+      enum: ['admin', 'student', 'driver', 'teacher'],
       default: 'student',
     },
     status: {
