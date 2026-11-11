@@ -1,0 +1,20 @@
+{
+  "weekday": [
+    { "routeId": "route-1", "routeLabel": "Route 1", "departure": "7:00 AM", "from": "Ashulia Campus", "to": "Dhanmondi", "frequency": "20 mins" },
+    { "routeId": "route-1", "routeLabel": "Route 1", "departure": "7:20 AM", "from": "Ashulia Campus", "to": "Dhanmondi", "frequency": "20 mins" },
+    { "routeId": "route-2", "routeLabel": "Route 2", "departure": "7:00 AM", "from": "Ashulia Campus", "to": "Uttara", "frequency": "15 mins" },
+    { "routeId": "route-2", "routeLabel": "Route 2", "departure": "7:15 AM", "from": "Ashulia Campus", "to": "Uttara", "frequency": "15 mins" },
+    { "routeId": "route-3", "routeLabel": "Route 3", "departure": "7:05 AM", "from": "Ashulia Campus", "to": "Mirpur", "frequency": "25 mins" },
+    { "routeId": "route-3", "routeLabel": "Route 3", "departure": "7:30 AM", "from": "Ashulia Campus", "to": "Mirpur", "frequency": "25 mins" },
+    { "routeId": "route-4", "routeLabel": "Route 4", "departure": "7:10 AM", "from": "Ashulia Campus", "to": "Mohakhali", "frequency": "30 mins" },
+    { "routeId": "route-4", "routeLabel": "Route 4", "departure": "7:40 AM", "from": "Ashulia Campus", "to": "Mohakhali", "frequency": "30 mins" }
+  ],
+  "weekend": [
+    { "routeId": "route-1", "routeLabel": "Route 1", "departure": "8:00 AM", "from": "Ashulia Campus", "to": "Dhanmondi", "frequency": "30 mins" },
+    { "routeId": "route-1", "routeLabel": "Route 1", "departure": "8:30 AM", "from": "Ashulia Campus", "to": "Dhanmondi", "frequency": "30 mins" },
+    { "routeId": "route-2", "routeLabel": "Route 2", "departure": "8:00 AM", "from": "Ashulia Campus", "to": "Uttara", "frequency": "25 mins" },
+    { "routeId": "route-2", "routeLabel": "Route 2", "departure": "8:25 AM", "from": "Ashulia Campus", "to": "Uttara", "frequency": "25 mins" },
+    { "routeId": "route-3", "routeLabel": "Route 3", "departure": "8:10 AM", "from": "Ashulia Campus", "to": "Mirpur", "frequency": "35 mins" },
+    { "routeId": "route-3", "routeLabel": "Route 3", "departure": "8:45 AM", "from": "Ashulia Campus", "to": "Mirpur", "frequency": "35 mins" }
+  ]
+}

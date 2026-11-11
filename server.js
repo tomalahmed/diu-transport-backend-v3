@@ -1,0 +1,55 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+require('dotenv').config();
+
+const connectDB = require('./config/db');
+const { FRONTEND_URL, corsOptions } = require('./config/cors');
+const apiRoutes = require('./routes');
+const initSocket = require('./socket');
+const { startGpsSimulator } = require('./services/gpsSimulator');
+
+const app = express();
+const server = http.createServer(app);
+
+app.use(cors(corsOptions));
+app.use(express.json());
+
+const io = new Server(server, {
+  cors: {
+    origin: FRONTEND_URL,
+    methods: ['GET', 'POST'],
+    credentials: true,
+  },
+});
+
+app.set('io', io);
+
+app.get('/', (req, res) => {
+  res.json({
+    message: 'DIU Transport Tracker Backend is running!',
+    health: '/api/health',
+  });
+});
+
+app.use('/api', apiRoutes);
+
+const PORT = process.env.PORT || 5000;
+
+async function start() {
+  await connectDB();
+
+  initSocket(io);
+  startGpsSimulator(io);
+
+  server.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Frontend CORS origin: ${FRONTEND_URL}`);
+  });
+}
+
+start().catch((error) => {
+  console.error('Failed to start server:', error.message);
+  process.exit(1);
+});

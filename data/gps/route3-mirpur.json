@@ -1,0 +1,13 @@
+{
+  "busId": "BUS-003",
+  "routeId": "route-3",
+  "routeLabel": "Route 3: Ashulia → Mirpur",
+  "stops": [
+    { "name": "Ashulia Campus", "lat": 23.9167, "lng": 90.278 },
+    { "name": "Birulia", "lat": 23.895, "lng": 90.305 },
+    { "name": "Mirpur-14", "lat": 23.838, "lng": 90.352 },
+    { "name": "Mirpur-12", "lat": 23.8223, "lng": 90.3654 },
+    { "name": "Mirpur-10", "lat": 23.812, "lng": 90.3685 },
+    { "name": "Mirpur-1", "lat": 23.7935, "lng": 90.371 }
+  ]
+}

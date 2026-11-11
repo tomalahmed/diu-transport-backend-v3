@@ -1,0 +1,95 @@
+[
+  {
+    "routeId": "route-1",
+    "numericId": 1,
+    "name": "Route 1: Ashulia Campus ↔ Dhanmondi",
+    "stops": [
+      "Ashulia Campus",
+      "Savar Bus Stand",
+      "Aminbazar",
+      "Gabtoli",
+      "Kalyanpur",
+      "Shyamoli",
+      "Dhanmondi"
+    ],
+    "duration": "45 mins",
+    "frequency": "20 mins",
+    "frequencyLabel": "Every 20 mins",
+    "capacity": 50,
+    "capacityLabel": "50 seats",
+    "color": "from-purple-500 to-pink-600",
+    "activeDays": ["weekday", "weekend"],
+    "distance": "28 km",
+    "activeBuses": 5,
+    "totalBuses": 6
+  },
+  {
+    "routeId": "route-2",
+    "numericId": 2,
+    "name": "Route 2: Ashulia Campus ↔ Uttara",
+    "stops": [
+      "Ashulia Campus",
+      "Nabinagar",
+      "Baipail",
+      "Abdullahpur",
+      "Azampur",
+      "Uttara Sector 10"
+    ],
+    "duration": "35 mins",
+    "frequency": "15 mins",
+    "frequencyLabel": "Every 15 mins",
+    "capacity": 50,
+    "capacityLabel": "50 seats",
+    "color": "from-pink-500 to-purple-600",
+    "activeDays": ["weekday", "weekend"],
+    "distance": "22 km",
+    "activeBuses": 6,
+    "totalBuses": 7
+  },
+  {
+    "routeId": "route-3",
+    "numericId": 3,
+    "name": "Route 3: Ashulia Campus ↔ Mirpur",
+    "stops": [
+      "Ashulia Campus",
+      "Birulia",
+      "Mirpur-14",
+      "Mirpur-12",
+      "Mirpur-10",
+      "Mirpur-1"
+    ],
+    "duration": "30 mins",
+    "frequency": "25 mins",
+    "frequencyLabel": "Every 25 mins",
+    "capacity": 45,
+    "capacityLabel": "45 seats",
+    "color": "from-fuchsia-500 to-pink-600",
+    "activeDays": ["weekday", "weekend"],
+    "distance": "18 km",
+    "activeBuses": 4,
+    "totalBuses": 5
+  },
+  {
+    "routeId": "route-4",
+    "numericId": 4,
+    "name": "Route 4: Ashulia Campus ↔ Mohakhali",
+    "stops": [
+      "Ashulia Campus",
+      "Savar",
+      "Aminbazar",
+      "Gabtoli",
+      "Farmgate",
+      "Mohakhali"
+    ],
+    "duration": "50 mins",
+    "frequency": "30 mins",
+    "frequencyLabel": "Every 30 mins",
+    "capacity": 50,
+    "capacityLabel": "50 seats",
+    "color": "from-violet-500 to-fuchsia-600",
+    "activeDays": ["weekday", "weekend"],
+    "distance": "32 km",
+    "activeBuses": 3,
+    "totalBuses": 4
+  }
+]
