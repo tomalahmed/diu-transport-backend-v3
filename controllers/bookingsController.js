@@ -12,11 +12,18 @@ const { emitSeatsUpdated } = require('../services/tripSockets');
 
 function formatBooking(booking, trip = null) {
   const doc = booking.toObject ? booking.toObject() : booking;
+  const populatedUser =
+    doc.userId && typeof doc.userId === 'object' && doc.userId.email !== undefined
+      ? doc.userId
+      : null;
+
   const result = {
     id: String(doc._id),
     tripId: String(doc.tripId?._id || doc.tripId),
-    userId: String(doc.userId?._id || doc.userId),
-    userName: doc.userName,
+    userId: String(populatedUser?._id || doc.userId?._id || doc.userId),
+    userName: doc.userName || populatedUser?.name || '',
+    userEmail: populatedUser?.email || doc.userEmail || '',
+    studentId: populatedUser?.studentId || doc.studentId || '',
     userRole: doc.userRole,
     seatNo: doc.seatNo,
     status: doc.status,
@@ -207,6 +214,7 @@ async function listBookings(req, res) {
     const bookings = await SeatBooking.find(filter)
       .sort({ createdAt: -1 })
       .populate('tripId')
+      .populate('userId', 'name email studentId')
       .lean();
 
     res.json(bookings.map((b) => formatBooking(b)));

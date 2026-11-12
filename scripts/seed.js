@@ -227,7 +227,7 @@ async function seed() {
     routeId: 'route-1',
     routeLabel: 'Route 1: Ashulia → Dhanmondi',
     direction: 'outbound',
-    departureAt: new Date(now + 15 * 60 * 1000),
+    departureAt: new Date(now + 45 * 60 * 1000),
     status: 'scheduled',
     totalSeats: DEFAULT_TOTAL_SEATS,
     teacherSeatCount: DEFAULT_TEACHER_SEAT_COUNT,
