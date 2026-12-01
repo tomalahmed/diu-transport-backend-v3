@@ -9,6 +9,7 @@ const {
 const { assertCanBookSeat } = require('../services/seatRules');
 const { parseCreateBookingBody } = require('../services/freeBookingPolicy');
 const { emitSeatsUpdated } = require('../services/tripSockets');
+const { applyNoShowForBooking } = require('../services/noShowFines');
 const { dayRange } = require('../config/dayRange');
 
 function formatBooking(booking, trip = null) {
@@ -263,10 +264,54 @@ async function markBoarded(req, res) {
   }
 }
 
+async function markNotBoarded(req, res) {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid booking id' });
+    }
+
+    const booking = await SeatBooking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found' });
+    }
+
+    if (booking.status !== 'booked') {
+      return res.status(400).json({
+        message: `Only booked seats can be marked not boarded (current: ${booking.status})`,
+      });
+    }
+
+    const trip = await Trip.findById(booking.tripId);
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+
+    if (!['boarding', 'scheduled'].includes(trip.status)) {
+      return res.status(400).json({
+        message: 'Trip must be scheduled or boarding to mark not boarded',
+      });
+    }
+
+    const io = req.app.get('io');
+    const result = await applyNoShowForBooking(io, booking, trip._id);
+
+    emitSeatsUpdated(io, trip._id);
+
+    res.json({
+      ...formatBooking(booking, trip),
+      fineCreated: result.fineCreated,
+    });
+  } catch (error) {
+    console.error('markNotBoarded error:', error);
+    res.status(500).json({ message: 'Failed to mark not boarded' });
+  }
+}
+
 module.exports = {
   createBooking,
   cancelBooking,
   getMyBookings,
   listBookings,
   markBoarded,
+  markNotBoarded,
 };

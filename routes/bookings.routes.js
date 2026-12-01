@@ -5,6 +5,7 @@ const {
   getMyBookings,
   listBookings,
   markBoarded,
+  markNotBoarded,
 } = require('../controllers/bookingsController');
 const { authMiddleware, requireRole } = require('../middleware/auth');
 
@@ -19,6 +20,7 @@ router.post(
   createBooking,
 );
 router.patch('/:id/board', authMiddleware, requireRole('admin'), markBoarded);
+router.patch('/:id/not-boarded', authMiddleware, requireRole('admin'), markNotBoarded);
 router.delete(
   '/:id',
   authMiddleware,
