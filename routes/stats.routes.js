@@ -1,9 +1,9 @@
 const express = require('express');
 const { getStats } = require('../controllers/statsController');
-const { authMiddleware } = require('../middleware/auth');
+const { authMiddleware, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/', authMiddleware, getStats);
+router.get('/', authMiddleware, requireRole('admin'), getStats);
 
 module.exports = router;

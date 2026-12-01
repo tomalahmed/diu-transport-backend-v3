@@ -5,7 +5,7 @@ const cors = require('cors');
 require('dotenv').config();
 
 const connectDB = require('./config/db');
-const { FRONTEND_URL, corsOptions } = require('./config/cors');
+const { FRONTEND_URL, ALLOWED_ORIGINS, corsOptions, socketCorsOrigin } = require('./config/cors');
 const apiRoutes = require('./routes');
 const initSocket = require('./socket');
 const { startGpsSimulator } = require('./services/gpsSimulator');
@@ -21,7 +21,7 @@ app.use(express.json());
 
 const io = new Server(server, {
   cors: {
-    origin: FRONTEND_URL,
+    origin: socketCorsOrigin,
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -49,7 +49,7 @@ async function start() {
 
   server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
-    console.log(`Frontend CORS origin: ${FRONTEND_URL}`);
+    console.log(`Frontend CORS origins: ${ALLOWED_ORIGINS.join(', ') || FRONTEND_URL}`);
   });
 }
 

@@ -9,6 +9,7 @@ const {
 const { assertCanBookSeat } = require('../services/seatRules');
 const { parseCreateBookingBody } = require('../services/freeBookingPolicy');
 const { emitSeatsUpdated } = require('../services/tripSockets');
+const { dayRange } = require('../config/dayRange');
 
 function formatBooking(booking, trip = null) {
   const doc = booking.toObject ? booking.toObject() : booking;
@@ -189,14 +190,12 @@ async function listBookings(req, res) {
     }
 
     if (req.query.date) {
-      const [y, m, d] = String(req.query.date).split('-').map(Number);
-      if (!y || !m || !d) {
+      const range = dayRange(req.query.date);
+      if (!range) {
         return res.status(400).json({ message: 'date must be YYYY-MM-DD' });
       }
-      const start = new Date(y, m - 1, d, 0, 0, 0, 0);
-      const end = new Date(y, m - 1, d, 23, 59, 59, 999);
       const trips = await Trip.find({
-        departureAt: { $gte: start, $lte: end },
+        departureAt: { $gte: range.start, $lte: range.end },
       }).select('_id');
       const dayTripIds = trips.map((t) => t._id);
 

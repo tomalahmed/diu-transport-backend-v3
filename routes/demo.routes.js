@@ -1,10 +1,10 @@
 const express = require('express');
 const { getScenario, setNormalScenario, setDelayScenario } = require('../controllers/demoController');
-const { authMiddleware } = require('../middleware/auth');
+const { authMiddleware, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.use(authMiddleware);
+router.use(authMiddleware, requireRole('admin'));
 
 router.get('/scenario', getScenario);
 router.post('/scenario/normal', setNormalScenario);

@@ -1,11 +1,11 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
-const { sessions } = require('../middleware/auth');
+const { setSession, deleteSession } = require('../middleware/auth');
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
-function createSession(user) {
+async function createSession(user) {
   const token = crypto.randomBytes(32).toString('hex');
   const safeUser = {
     id: user._id.toString(),
@@ -17,7 +17,7 @@ function createSession(user) {
     status: user.status || 'active',
   };
 
-  sessions.set(token, {
+  await setSession(token, {
     user: safeUser,
     expires: Date.now() + SESSION_TTL_MS,
   });
@@ -49,7 +49,7 @@ async function login(req, res) {
       return res.status(403).json({ message: 'Account is inactive' });
     }
 
-    const session = createSession(user);
+    const session = await createSession(user);
     res.json(session);
   } catch (error) {
     console.error('login error:', error);
@@ -61,14 +61,19 @@ function me(req, res) {
   res.json({ user: req.user });
 }
 
-function logout(req, res) {
-  const authHeader = req.headers.authorization;
+async function logout(req, res) {
+  try {
+    const authHeader = req.headers.authorization;
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    sessions.delete(authHeader.slice(7));
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      await deleteSession(authHeader.slice(7));
+    }
+
+    res.json({ message: 'Logged out' });
+  } catch (error) {
+    console.error('logout error:', error);
+    res.status(500).json({ message: 'Logout failed' });
   }
-
-  res.json({ message: 'Logged out' });
 }
 
 async function register(req, res) {
@@ -101,7 +106,7 @@ async function register(req, res) {
       status: 'active',
     });
 
-    const session = createSession(user);
+    const session = await createSession(user);
     res.status(201).json(session);
   } catch (error) {
     console.error('register error:', error);

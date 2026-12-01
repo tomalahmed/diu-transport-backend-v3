@@ -1,28 +1,30 @@
 const mongoose = require('mongoose');
-const { sessions } = require('../middleware/auth');
+const { getSession } = require('../middleware/auth');
 
 function initSocket(io) {
   io.on('connection', (socket) => {
     console.log(`User connected: ${socket.id}`);
 
-    socket.on('authenticate', ({ token }) => {
-      if (!token) {
-        return;
-      }
-
-      const session = sessions.get(token);
-
-      if (!session || session.expires < Date.now()) {
-        if (session) {
-          sessions.delete(token);
+    socket.on('authenticate', async ({ token }) => {
+      try {
+        if (!token) {
+          return;
         }
-        socket.emit('authError', { message: 'Invalid or expired session' });
-        return;
-      }
 
-      socket.data.userId = session.user.id;
-      socket.join(`user:${session.user.id}`);
-      socket.emit('authenticated', { userId: session.user.id });
+        const session = await getSession(token);
+
+        if (!session) {
+          socket.emit('authError', { message: 'Invalid or expired session' });
+          return;
+        }
+
+        socket.data.userId = session.user.id;
+        socket.join(`user:${session.user.id}`);
+        socket.emit('authenticated', { userId: session.user.id });
+      } catch (error) {
+        console.error('socket authenticate error:', error);
+        socket.emit('authError', { message: 'Auth failed' });
+      }
     });
 
     socket.on('joinTrip', ({ tripId } = {}) => {

@@ -19,6 +19,7 @@ const {
   emitSeatsUpdated,
   emitTripStatusChanged,
 } = require('../services/tripSockets');
+const { dayRange } = require('../config/dayRange');
 
 const ALLOWED_TRANSITIONS = {
   scheduled: ['boarding', 'cancelled'],
@@ -27,14 +28,6 @@ const ALLOWED_TRANSITIONS = {
   completed: [],
   cancelled: [],
 };
-
-function dayRange(dateStr) {
-  const [y, m, d] = String(dateStr).split('-').map(Number);
-  if (!y || !m || !d) return null;
-  const start = new Date(y, m - 1, d, 0, 0, 0, 0);
-  const end = new Date(y, m - 1, d, 23, 59, 59, 999);
-  return { start, end };
-}
 
 function formatTrip(trip, extras = {}) {
   const doc = trip.toObject ? trip.toObject() : trip;

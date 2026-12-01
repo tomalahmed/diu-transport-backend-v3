@@ -1,24 +1,78 @@
-const sessions = new Map();
+const Session = require('../models/Session');
 
-function authMiddleware(req, res, next) {
-  const authHeader = req.headers.authorization;
+/**
+ * In-memory cache layered on Mongo sessions for fast lookups.
+ * Mongo is source of truth so Render restarts do not wipe logins.
+ */
+const sessionCache = new Map();
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Unauthorized' });
-  }
+async function getSession(token) {
+  if (!token) return null;
 
-  const token = authHeader.slice(7);
-  const session = sessions.get(token);
-
-  if (!session || session.expires < Date.now()) {
-    if (session) {
-      sessions.delete(token);
+  const cached = sessionCache.get(token);
+  if (cached) {
+    if (cached.expires.getTime() < Date.now()) {
+      sessionCache.delete(token);
+      await Session.deleteOne({ token }).catch(() => {});
+      return null;
     }
-    return res.status(401).json({ message: 'Session expired' });
+    return cached;
   }
 
-  req.user = session.user;
-  next();
+  const doc = await Session.findOne({ token }).lean();
+  if (!doc) return null;
+
+  if (new Date(doc.expires).getTime() < Date.now()) {
+    await Session.deleteOne({ token }).catch(() => {});
+    return null;
+  }
+
+  const session = {
+    user: doc.user,
+    expires: new Date(doc.expires),
+  };
+  sessionCache.set(token, session);
+  return session;
+}
+
+async function setSession(token, payload) {
+  const expires = new Date(payload.expires);
+  sessionCache.set(token, { user: payload.user, expires });
+  await Session.findOneAndUpdate(
+    { token },
+    { token, user: payload.user, expires },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+}
+
+async function deleteSession(token) {
+  if (!token) return;
+  sessionCache.delete(token);
+  await Session.deleteOne({ token }).catch(() => {});
+}
+
+async function authMiddleware(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const token = authHeader.slice(7);
+    const session = await getSession(token);
+
+    if (!session) {
+      return res.status(401).json({ message: 'Session expired' });
+    }
+
+    req.user = session.user;
+    req.authToken = token;
+    next();
+  } catch (error) {
+    console.error('authMiddleware error:', error);
+    res.status(500).json({ message: 'Auth failed' });
+  }
 }
 
 function requireRole(...roles) {
@@ -30,4 +84,23 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { authMiddleware, requireRole, sessions };
+/** @deprecated Prefer getSession/setSession/deleteSession — kept for socket migration */
+const sessions = {
+  get: (token) => sessionCache.get(token) || null,
+  set: (token, value) => {
+    const expires = value.expires instanceof Date ? value.expires : new Date(value.expires);
+    sessionCache.set(token, { user: value.user, expires });
+  },
+  delete: (token) => {
+    sessionCache.delete(token);
+  },
+};
+
+module.exports = {
+  authMiddleware,
+  requireRole,
+  getSession,
+  setSession,
+  deleteSession,
+  sessions,
+};
