@@ -15,6 +15,13 @@ const {
   clearTeacherSeatRelease,
 } = require('../services/teacherSeatReleaseScheduler');
 const { applyNoShowFinesForTrip } = require('../services/noShowFines');
+const ArrivalSubscription = require('../models/ArrivalSubscription');
+const {
+  startForTrip,
+  stopForBus,
+  resolveTripSimConfig,
+  restoreDefaultBus003,
+} = require('../services/gpsSimulator');
 const {
   emitSeatsUpdated,
   emitTripStatusChanged,
@@ -299,6 +306,28 @@ async function updateTripStatus(req, res) {
     let noShowResult = null;
     if (status === 'running' && previous !== 'running') {
       noShowResult = await applyNoShowFinesForTrip(io, trip);
+      try {
+        const simConfig = await resolveTripSimConfig(trip);
+        startForTrip(io, simConfig);
+        await ArrivalSubscription.updateMany(
+          { busId: trip.busId },
+          { $set: { notified: false } },
+        );
+      } catch (simError) {
+        console.error('Failed to start trip GPS simulation:', simError.message);
+      }
+    }
+
+    if (
+      (status === 'completed' || status === 'cancelled') &&
+      previous === 'running'
+    ) {
+      if (trip.busId === 'BUS-003') {
+        // Trip overlaid the always-on demo bus — restore Route 3 default.
+        restoreDefaultBus003(io);
+      } else {
+        stopForBus(trip.busId, { markOffline: true });
+      }
     }
 
     emitTripStatusChanged(io, trip);

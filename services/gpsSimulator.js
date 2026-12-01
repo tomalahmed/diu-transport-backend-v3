@@ -1,27 +1,82 @@
 const fs = require('fs');
 const path = require('path');
 const Bus = require('../models/Bus');
+const Route = require('../models/Route');
 const { checkArrivalAlerts } = require('./arrivalNotifier');
 
 const ROUTE_FILE = path.join(__dirname, '../data/gps/route3-mirpur.json');
 const STEPS_BETWEEN_STOPS = 4;
+const ASHULIA = { name: 'Ashulia Campus', lat: 23.9167, lng: 90.278 };
+
+const simulatorsByBusId = new Map();
+let demoBusId = null;
+
+function loadDefaultRouteFile() {
+  return JSON.parse(fs.readFileSync(ROUTE_FILE, 'utf8'));
+}
+
+function stopsHaveCoordinates(stops) {
+  return (
+    Array.isArray(stops) &&
+    stops.length >= 2 &&
+    stops.every(
+      (stop) =>
+        stop &&
+        typeof stop.lat === 'number' &&
+        typeof stop.lng === 'number' &&
+        Number.isFinite(stop.lat) &&
+        Number.isFinite(stop.lng),
+    )
+  );
+}
+
+function syntheticStopsFromNames(stopNames, routeLabel) {
+  const names =
+    Array.isArray(stopNames) && stopNames.length >= 2
+      ? stopNames
+      : ['Ashulia Campus', routeLabel || 'Destination'];
+
+  return names.map((name, index) => ({
+    name: typeof name === 'string' ? name : name?.name || `Stop ${index + 1}`,
+    lat: ASHULIA.lat - index * 0.012,
+    lng: ASHULIA.lng + index * 0.018,
+  }));
+}
+
+function normalizeStops(rawStops) {
+  return rawStops.map((stop, index) => ({
+    name: stop.name || `Stop ${index + 1}`,
+    lat: Number(stop.lat),
+    lng: Number(stop.lng),
+  }));
+}
 
 class GpsSimulator {
-  constructor(io) {
+  constructor(io, config = null) {
     this.io = io;
     this.intervalMs = Number(process.env.GPS_INTERVAL_MS) || 3000;
     this.timer = null;
     this.pointIndex = 0;
-    this.config = null;
+    this.config = config;
     this.points = [];
     this.status = 'active';
     this.baseEta = 7;
   }
 
-  load() {
-    const data = JSON.parse(fs.readFileSync(ROUTE_FILE, 'utf8'));
-    this.config = data;
-    this.points = this.buildPoints(data.stops);
+  applyConfig(config) {
+    this.config = {
+      busId: config.busId,
+      routeId: config.routeId,
+      routeLabel: config.routeLabel,
+      stops: normalizeStops(config.stops),
+    };
+    this.points = this.buildPoints(this.config.stops);
+    this.pointIndex = 0;
+  }
+
+  loadDefaultFile() {
+    const data = loadDefaultRouteFile();
+    this.applyConfig(data);
   }
 
   buildPoints(stops) {
@@ -77,10 +132,13 @@ class GpsSimulator {
       passengers: 35,
       capacity: 45,
       status: this.status,
+      stops: this.config.stops.map((stop) => stop.name),
     };
   }
 
   async tick() {
+    if (!this.config || this.points.length === 0) return;
+
     const point = this.points[this.pointIndex];
     const payload = this.buildPayload(point);
 
@@ -97,6 +155,7 @@ class GpsSimulator {
         eta: payload.eta,
         status: this.status,
         passengers: payload.passengers,
+        routeLabel: this.config.routeLabel,
       },
     ).catch((error) => {
       console.error('Failed to persist simulated bus location:', error.message);
@@ -105,8 +164,18 @@ class GpsSimulator {
     this.pointIndex = (this.pointIndex + 1) % this.points.length;
   }
 
-  start() {
-    this.load();
+  start(config) {
+    this.stop();
+    if (config) {
+      this.applyConfig(config);
+    } else if (!this.config) {
+      this.loadDefaultFile();
+    } else {
+      this.points = this.buildPoints(this.config.stops);
+      this.pointIndex = 0;
+    }
+
+    this.status = 'active';
     this.tick();
     this.timer = setInterval(() => {
       this.tick();
@@ -158,8 +227,6 @@ class GpsSimulator {
       return null;
     }
 
-    // tick() advances pointIndex after emitting, so the last published
-    // location is the previous index.
     const currentIndex =
       (this.pointIndex - 1 + this.points.length) % this.points.length;
     const point = this.points[currentIndex];
@@ -180,16 +247,138 @@ class GpsSimulator {
   }
 }
 
-let simulator = null;
+function registerSimulator(busId, simulator) {
+  simulatorsByBusId.set(busId, simulator);
+}
 
-function startGpsSimulator(io) {
-  simulator = new GpsSimulator(io);
-  simulator.start();
-  return simulator;
+function getSimulator(busId) {
+  return simulatorsByBusId.get(busId) || null;
 }
 
 function getGpsSimulator() {
+  if (demoBusId && simulatorsByBusId.has(demoBusId)) {
+    return simulatorsByBusId.get(demoBusId);
+  }
+  const first = simulatorsByBusId.values().next();
+  return first.done ? null : first.value;
+}
+
+function stopForBus(busId, { markOffline = false } = {}) {
+  const existing = simulatorsByBusId.get(busId);
+  if (existing) {
+    existing.stop();
+    simulatorsByBusId.delete(busId);
+  }
+
+  if (markOffline) {
+    Bus.updateOne(
+      { busId },
+      {
+        status: 'offline',
+        eta: 'N/A',
+      },
+    ).catch((error) => {
+      console.error('Failed to mark bus offline after sim stop:', error.message);
+    });
+  }
+
+  if (demoBusId === busId) {
+    demoBusId = null;
+  }
+}
+
+function startForTrip(io, tripConfig) {
+  const busId = tripConfig.busId;
+  stopForBus(busId);
+
+  const simulator = new GpsSimulator(io);
+  simulator.start(tripConfig);
+  registerSimulator(busId, simulator);
+
+  Bus.updateOne(
+    { busId },
+    {
+      status: 'active',
+      routeLabel: tripConfig.routeLabel,
+    },
+  ).catch((error) => {
+    console.error('Failed to mark bus active for trip sim:', error.message);
+  });
+
   return simulator;
 }
 
-module.exports = { startGpsSimulator, getGpsSimulator };
+async function resolveTripSimConfig(trip) {
+  const route = await Route.findOne({ routeId: trip.routeId }).lean();
+  let stops = route?.stops || [];
+
+  if (trip.direction === 'return' && stops.length > 1) {
+    stops = [...stops].reverse();
+  }
+
+  if (!stopsHaveCoordinates(stops)) {
+    const file = loadDefaultRouteFile();
+    if (trip.routeId === 'route-3' || trip.routeId === file.routeId) {
+      console.warn(
+        `Trip ${trip.busId}: route stops missing coords — using ${file.routeId} GPS file`,
+      );
+      stops = file.stops;
+      if (trip.direction === 'return') {
+        stops = [...stops].reverse();
+      }
+    } else {
+      console.warn(
+        `Trip ${trip.busId}: route stops missing coords — using synthetic path`,
+      );
+      const names = stops.map((s) => s.name).filter(Boolean);
+      stops = syntheticStopsFromNames(names, trip.routeLabel);
+    }
+  }
+
+  return {
+    busId: trip.busId,
+    routeId: trip.routeId,
+    routeLabel: trip.routeLabel,
+    stops: normalizeStops(stops),
+  };
+}
+
+function startGpsSimulator(io) {
+  const data = loadDefaultRouteFile();
+  const simulator = new GpsSimulator(io);
+  simulator.start(data);
+  registerSimulator(data.busId, simulator);
+  demoBusId = data.busId;
+  return simulator;
+}
+
+/** Restart the always-on BUS-003 Route 3 demo after a BUS-003 trip sim ends. */
+function restoreDefaultBus003(io) {
+  const data = loadDefaultRouteFile();
+  stopForBus(data.busId);
+  const simulator = new GpsSimulator(io);
+  simulator.start(data);
+  registerSimulator(data.busId, simulator);
+  demoBusId = data.busId;
+  Bus.updateOne(
+    { busId: data.busId },
+    {
+      status: 'active',
+      routeLabel: data.routeLabel,
+    },
+  ).catch((error) => {
+    console.error('Failed to restore BUS-003 after trip sim:', error.message);
+  });
+  return simulator;
+}
+
+module.exports = {
+  GpsSimulator,
+  startGpsSimulator,
+  getGpsSimulator,
+  getSimulator,
+  startForTrip,
+  stopForBus,
+  resolveTripSimConfig,
+  restoreDefaultBus003,
+};
