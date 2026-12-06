@@ -16,6 +16,9 @@ const {
 const app = express();
 const server = http.createServer(app);
 
+// One hop (Render) so rate limits key on the client IP, not the proxy.
+app.set('trust proxy', 1);
+
 app.use(cors(corsOptions));
 app.use(express.json());
 
