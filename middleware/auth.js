@@ -1,4 +1,5 @@
 const Session = require('../models/Session');
+const User = require('../models/User');
 
 /**
  * In-memory cache layered on Mongo sessions for fast lookups.
@@ -51,6 +52,39 @@ async function deleteSession(token) {
   await Session.deleteOne({ token }).catch(() => {});
 }
 
+function toPublicUser(user) {
+  return {
+    id: user._id.toString(),
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    studentId: user.studentId || '',
+    phone: user.phone || '',
+    status: user.status || 'active',
+  };
+}
+
+/**
+ * Reload the account behind a session token.
+ * Missing, inactive, and explicitly unverified users lose the session.
+ * A missing emailVerified field (legacy accounts) is still accepted.
+ * Returns the public user, or null when the token cannot be used.
+ */
+async function loadSessionUser(token) {
+  const session = await getSession(token);
+  if (!session) return null;
+
+  const userId = session.user && session.user.id;
+  const account = userId ? await User.findById(userId) : null;
+
+  if (!account || account.status === 'inactive' || account.emailVerified === false) {
+    await deleteSession(token);
+    return null;
+  }
+
+  return toPublicUser(account);
+}
+
 async function authMiddleware(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
@@ -66,7 +100,13 @@ async function authMiddleware(req, res, next) {
       return res.status(401).json({ message: 'Session expired' });
     }
 
-    req.user = session.user;
+    const user = await loadSessionUser(token);
+
+    if (!user) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    req.user = user;
     req.authToken = token;
     next();
   } catch (error) {
@@ -102,5 +142,7 @@ module.exports = {
   getSession,
   setSession,
   deleteSession,
+  toPublicUser,
+  loadSessionUser,
   sessions,
 };

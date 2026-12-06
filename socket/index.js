@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { getSession } = require('../middleware/auth');
+const { loadSessionUser } = require('../middleware/auth');
 
 function initSocket(io) {
   io.on('connection', (socket) => {
@@ -11,16 +11,16 @@ function initSocket(io) {
           return;
         }
 
-        const session = await getSession(token);
+        const user = await loadSessionUser(token);
 
-        if (!session) {
+        if (!user) {
           socket.emit('authError', { message: 'Invalid or expired session' });
           return;
         }
 
-        socket.data.userId = session.user.id;
-        socket.join(`user:${session.user.id}`);
-        socket.emit('authenticated', { userId: session.user.id });
+        socket.data.userId = user.id;
+        socket.join(`user:${user.id}`);
+        socket.emit('authenticated', { userId: user.id });
       } catch (error) {
         console.error('socket authenticate error:', error);
         socket.emit('authError', { message: 'Auth failed' });

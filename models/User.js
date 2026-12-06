@@ -17,6 +17,13 @@ const userSchema = new mongoose.Schema(
       enum: ['active', 'inactive'],
       default: 'active',
     },
+    // No default: missing means a legacy account and may still sign in.
+    // false means a new registration that has not confirmed the email code.
+    emailVerified: { type: Boolean },
+    verificationCodeHash: { type: String },
+    verificationCodeExpires: { type: Date },
+    verificationAttempts: { type: Number, default: 0 },
+    verificationLastSentAt: { type: Date },
   },
   { timestamps: true },
 );

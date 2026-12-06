@@ -202,6 +202,7 @@ async function seed() {
     studentId: 'ADM-001',
     phone: '+880 1711-123459',
     status: 'active',
+    emailVerified: true,
   });
   console.log(`Created admin user: ${adminEmail}`);
 
@@ -214,6 +215,7 @@ async function seed() {
       phone: user.phone,
       role: user.role,
       status: 'active',
+      emailVerified: true,
     });
   }
   console.log(`Created ${usersSeed.length} sample users`);
