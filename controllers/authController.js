@@ -12,6 +12,8 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync('dummy-password', 10);
 
 const DIU_EMAIL_MESSAGE = 'Use a DIU email address ending in @diu.edu.bd';
 const RESEND_GENERIC_MESSAGE = 'If this address needs verification, a new code has been sent.';
+const MAIL_UNAVAILABLE_MESSAGE = 'We could not send a verification email. Please try again later.';
+const MAIL_FAILED_MESSAGE = 'Could not send the verification email. Please try again.';
 
 function isDiuEmail(email) {
   if (typeof email !== 'string') return false;
@@ -46,7 +48,7 @@ function assignVerificationCode(user) {
 
 function verificationUnavailable(res) {
   if (process.env.NODE_ENV === 'production' && !isSmtpConfigured()) {
-    res.status(503).json({ message: 'Email verification is unavailable' });
+    res.status(503).json({ message: MAIL_UNAVAILABLE_MESSAGE });
     return true;
   }
   return false;
@@ -192,10 +194,10 @@ async function register(req, res) {
     } catch (error) {
       await User.deleteOne({ _id: user._id });
       if (error.status === 503) {
-        return res.status(503).json({ message: 'Email verification is unavailable' });
+        return res.status(503).json({ message: MAIL_UNAVAILABLE_MESSAGE });
       }
       console.error('register mail error:', error);
-      return res.status(500).json({ message: 'Registration failed' });
+      return res.status(502).json({ message: MAIL_FAILED_MESSAGE });
     }
 
     res.status(201).json({ message: 'Verification code sent. Confirm your email before signing in.' });
@@ -290,10 +292,10 @@ async function resendVerification(req, res) {
       await sendVerificationCode(user.email, code);
     } catch (error) {
       if (error.status === 503) {
-        return res.status(503).json({ message: 'Email verification is unavailable' });
+        return res.status(503).json({ message: MAIL_UNAVAILABLE_MESSAGE });
       }
       console.error('resend mail error:', error);
-      return res.status(500).json({ message: 'Could not send a verification code' });
+      return res.status(502).json({ message: MAIL_FAILED_MESSAGE });
     }
 
     await user.save();

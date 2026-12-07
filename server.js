@@ -7,6 +7,7 @@ require('dotenv').config();
 const connectDB = require('./config/db');
 const { FRONTEND_URL, ALLOWED_ORIGINS, corsOptions, socketCorsOrigin } = require('./config/cors');
 const apiRoutes = require('./routes');
+const { isSmtpConfigured } = require('./services/mailer');
 const initSocket = require('./socket');
 const { startGpsSimulator } = require('./services/gpsSimulator');
 const {
@@ -53,6 +54,13 @@ async function start() {
   server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
     console.log(`Frontend CORS origins: ${ALLOWED_ORIGINS.join(', ') || FRONTEND_URL}`);
+    if (!isSmtpConfigured()) {
+      console.warn(
+        process.env.NODE_ENV === 'production'
+          ? 'SMTP is not configured. New registrations cannot receive a verification email.'
+          : 'SMTP is not configured. Verification codes are printed in this log.',
+      );
+    }
   });
 }
 
