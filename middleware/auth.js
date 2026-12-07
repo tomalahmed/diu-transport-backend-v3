@@ -53,7 +53,7 @@ async function deleteSession(token) {
 }
 
 function toPublicUser(user) {
-  return {
+  const publicUser = {
     id: user._id.toString(),
     email: user.email,
     name: user.name,
@@ -62,6 +62,10 @@ function toPublicUser(user) {
     phone: user.phone || '',
     status: user.status || 'active',
   };
+  if (typeof user.profileComplete === 'boolean') {
+    publicUser.profileComplete = user.profileComplete;
+  }
+  return publicUser;
 }
 
 /**

@@ -40,11 +40,13 @@ app.get('/', (req, res) => {
   });
 });
 
-app.use('/api', apiRoutes);
-
 const PORT = process.env.PORT || 5000;
 
 async function start() {
+  const { isGoogleConfigured, mountGoogleAuth } = await import('./services/googleAuth.mjs');
+  mountGoogleAuth(app);
+  app.use('/api', apiRoutes);
+
   await connectDB();
 
   initSocket(io);
@@ -54,6 +56,11 @@ async function start() {
   server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
     console.log(`Frontend CORS origins: ${ALLOWED_ORIGINS.join(', ') || FRONTEND_URL}`);
+    console.log(
+      isGoogleConfigured()
+        ? 'Google sign-in is configured.'
+        : 'Google sign-in is not configured.',
+    );
     if (!isSmtpConfigured()) {
       console.warn(
         process.env.NODE_ENV === 'production'

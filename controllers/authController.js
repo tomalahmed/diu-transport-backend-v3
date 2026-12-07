@@ -306,4 +306,65 @@ async function resendVerification(req, res) {
   }
 }
 
-module.exports = { login, me, logout, register, verifyEmail, resendVerification };
+async function completeProfile(req, res) {
+  try {
+    if (!req.user || req.user.profileComplete !== false) {
+      return res.status(400).json({ message: 'Profile is already complete' });
+    }
+
+    const { studentId, phone, role } = req.body;
+
+    if (typeof role !== 'string' || !role.trim()
+      || typeof studentId !== 'string' || !studentId.trim()
+      || typeof phone !== 'string' || !phone.trim()) {
+      return res.status(400).json({ message: 'Role, ID, and phone are required' });
+    }
+
+    if (role !== 'student' && role !== 'teacher') {
+      return res.status(400).json({ message: 'Role must be student or teacher' });
+    }
+
+    const normalizedId = studentId.trim();
+    if (!/^\d{6,20}$/.test(normalizedId)) {
+      return res.status(400).json({ message: 'ID must be 6 to 20 digits' });
+    }
+
+    const normalizedPhone = phone.trim();
+    if (!/^01\d{9}$/.test(normalizedPhone)) {
+      return res.status(400).json({ message: 'Phone must be 11 digits starting with 01' });
+    }
+
+    const duplicateId = await User.findOne({ studentId: normalizedId, _id: { $ne: req.user.id } });
+    if (duplicateId) {
+      return res.status(409).json({ message: 'This ID is already registered' });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user || user.profileComplete !== false) {
+      return res.status(400).json({ message: 'Profile is already complete' });
+    }
+
+    user.role = role;
+    user.studentId = normalizedId;
+    user.phone = normalizedPhone;
+    user.profileComplete = true;
+    await user.save();
+
+    res.json({ user: toPublicUser(user) });
+  } catch (error) {
+    console.error('completeProfile error:', error);
+    res.status(500).json({ message: 'Could not save your profile' });
+  }
+}
+
+module.exports = {
+  login,
+  me,
+  logout,
+  register,
+  verifyEmail,
+  resendVerification,
+  completeProfile,
+  createSession,
+  isDiuEmail,
+};
