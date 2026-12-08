@@ -40,9 +40,9 @@ async function sendVerificationCode(email, code) {
       user: process.env.SMTP_USER.trim(),
       pass: process.env.SMTP_PASS,
     },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 20000,
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 8000,
   });
 
   try {

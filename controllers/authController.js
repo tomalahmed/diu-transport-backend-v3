@@ -189,18 +189,13 @@ async function register(req, res) {
     const code = assignVerificationCode(user);
     await user.save();
 
-    try {
-      await sendVerificationCode(user.email, code);
-    } catch (error) {
-      await User.deleteOne({ _id: user._id });
-      if (error.status === 503) {
-        return res.status(503).json({ message: MAIL_UNAVAILABLE_MESSAGE });
-      }
-      console.error('register mail error:', error);
-      return res.status(502).json({ message: MAIL_FAILED_MESSAGE });
-    }
+    res.status(201).json({
+      message: 'Account created. Enter the verification code from your email.',
+    });
 
-    res.status(201).json({ message: 'Verification code sent. Confirm your email before signing in.' });
+    sendVerificationCode(user.email, code).catch((error) => {
+      console.error('register mail error:', error);
+    });
   } catch (error) {
     if (error && error.code === 11000) {
       return res.status(409).json({ message: 'Email already registered' });
