@@ -34,7 +34,7 @@ async function createSubscription(req, res) {
     const subscription = await ArrivalSubscription.findOneAndUpdate(
       { userId: req.user.id, busId, stopName },
       { notified: false },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
     );
 
     res.status(201).json(formatSubscription(subscription));

@@ -72,7 +72,7 @@ async function updateUser(req, res) {
     delete updates.registeredDate;
 
     const user = await User.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 

@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const { setSession, deleteSession, toPublicUser } = require('../middleware/auth');
-const { isSmtpConfigured, sendVerificationCode } = require('../services/mailer');
+const { isMailConfigured, sendVerificationCode } = require('../services/mailer');
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const CODE_TTL_MS = 15 * 60 * 1000;
@@ -47,7 +47,7 @@ function assignVerificationCode(user) {
 }
 
 function verificationUnavailable(res) {
-  if (process.env.NODE_ENV === 'production' && !isSmtpConfigured()) {
+  if (process.env.NODE_ENV === 'production' && !isMailConfigured()) {
     res.status(503).json({ message: MAIL_UNAVAILABLE_MESSAGE });
     return true;
   }

@@ -30,6 +30,12 @@ function getAuth() {
     // Users, bookings, and sockets stay on the existing Mongo models.
     emailAndPassword: { enabled: false },
     trustedOrigins: [apiOrigin(), ...ALLOWED_ORIGINS],
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: ['cf-connecting-ip', 'true-client-ip', 'x-forwarded-for'],
+        trustedProxies: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
+      },
+    },
     socialProviders: {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID.trim(),

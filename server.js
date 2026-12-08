@@ -7,7 +7,7 @@ require('dotenv').config();
 const connectDB = require('./config/db');
 const { FRONTEND_URL, ALLOWED_ORIGINS, corsOptions, socketCorsOrigin } = require('./config/cors');
 const apiRoutes = require('./routes');
-const { isSmtpConfigured } = require('./services/mailer');
+const { isMailConfigured, isSmtpConfigured } = require('./services/mailer');
 const initSocket = require('./socket');
 const { startGpsSimulator } = require('./services/gpsSimulator');
 const {
@@ -61,11 +61,15 @@ async function start() {
         ? 'Google sign-in is configured.'
         : 'Google sign-in is not configured.',
     );
-    if (!isSmtpConfigured()) {
+    if (!isMailConfigured()) {
       console.warn(
         process.env.NODE_ENV === 'production'
-          ? 'SMTP is not configured. New registrations cannot receive a verification email.'
-          : 'SMTP is not configured. Verification codes are printed in this log.',
+          ? 'Mail is not configured. New registrations cannot receive a verification email.'
+          : 'Mail is not configured. Verification codes are printed in this log.',
+      );
+    } else if (process.env.NODE_ENV === 'production' && isSmtpConfigured() && !(process.env.BREVO_API_KEY || '').trim()) {
+      console.warn(
+        'Only SMTP is configured. Render free web services block ports 465 and 587. Set BREVO_API_KEY to send verification email over HTTPS.',
       );
     }
   });

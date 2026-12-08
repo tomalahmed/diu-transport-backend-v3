@@ -117,7 +117,7 @@ async function updateBus(req, res) {
     delete updates.id;
 
     const bus = await Bus.findOneAndUpdate({ busId }, updates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 

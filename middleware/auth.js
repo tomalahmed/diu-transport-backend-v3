@@ -42,7 +42,7 @@ async function setSession(token, payload) {
   await Session.findOneAndUpdate(
     { token },
     { token, user: payload.user, expires },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
 }
 

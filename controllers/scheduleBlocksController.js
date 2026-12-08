@@ -68,7 +68,7 @@ async function updateScheduleBlock(req, res) {
     delete updates.id;
 
     const block = await ScheduleBlock.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 

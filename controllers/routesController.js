@@ -123,7 +123,7 @@ async function updateRoute(req, res) {
     delete updates.numericId;
 
     const route = await Route.findOneAndUpdate({ numericId }, updates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 
