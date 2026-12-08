@@ -79,7 +79,9 @@ docs/screenshots/
 - Node.js (CommonJS) + Express 5
 - MongoDB + Mongoose
 - Socket.io
-- bcryptjs sessions
+- bcryptjs sessions (bearer token)
+- Nodemailer for local SMTP, Brevo HTTPS for Render free
+- Better Auth for Google sign-in
 - dotenv
 
 ---
@@ -101,18 +103,26 @@ cp .env.example .env   # Windows: copy .env.example .env
 
 ### Environment
 
-See `.env.example`. Minimum:
+Copy `.env.example` to `.env`. Leave secrets out of git. Render sets `PORT` and `NODE_ENV`; put the other values in the Render environment, not in the repo.
+
+Local minimum:
 
 ```env
-PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/diu-transport
 FRONTEND_URL=http://localhost:5173
-ADMIN_EMAIL=admin@diu.edu.bd
-ADMIN_PASSWORD=demo123
 SESSION_SECRET=change-this-to-a-random-string
 ```
 
-Production `FRONTEND_URL` must be the Vercel origin (no trailing slash), comma-separated if you allow preview URLs.
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` are only for `npm run seed`.
+
+Verification email:
+
+- **Local:** Gmail SMTP (`SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`). App-password spaces are ignored. If SMTP is empty, the code is printed in the server log.
+- **Render free:** SMTP ports 25, 465, and 587 are blocked. Set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo). Leave the SMTP variables empty. Registration saves the account and answers immediately; the code is sent after that.
+
+Google sign-in needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` (API origin, no path, no trailing slash). The Google redirect URI is `{BETTER_AUTH_URL}/api/auth/oauth/callback/google`.
+
+Production `FRONTEND_URL` must be the Vercel origin (no trailing slash), comma-separated if you allow preview URLs. `GEMINI_API_KEY` is optional; without it the assistant uses rule-based answers.
 
 ### Seed & run
 
@@ -132,8 +142,10 @@ Socket origin: `http://localhost:5000`
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/health` | Liveness |
-| GET | `/api/buses/active` | Public live fleet |
-| POST | `/api/auth/login` | Student / teacher / admin |
+| GET | `/api/buses/active` | Live fleet. The website asks for a student or teacher login before showing the map |
+| POST | `/api/auth/register` | DIU email account. Sends a 6-digit code |
+| POST | `/api/auth/verify-email` | Confirms the code and starts a session |
+| POST | `/api/auth/login` | Student / teacher / admin. Email must be verified |
 | GET/POST | `/api/bookings/*` | Seat booking + boarding helpers |
 | GET/PATCH | `/api/fines/*` | Student fines / admin Mark Paid |
 | POST | `/api/trips/:id/depart` | Running + start trip GPS sim |
@@ -149,4 +161,4 @@ Live site: https://diu-smart-transport.vercel.app/
 
 ---
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-08
