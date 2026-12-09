@@ -43,9 +43,8 @@ function initSocket(io) {
       socket.emit('leftTrip', { tripId: String(tripId) });
     });
 
-    socket.on('updateLocation', (data) => {
-      io.emit('busLocationUpdated', data);
-    });
+    // Locations are published only by the server GPS simulator (io.emit).
+    // Client updateLocation is intentionally not accepted — prevents spoofing.
 
     socket.on('disconnect', () => {
       console.log(`User disconnected: ${socket.id}`);

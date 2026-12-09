@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const helmet = require('helmet');
 require('dotenv').config();
 
 const connectDB = require('./config/db');
@@ -19,6 +20,20 @@ const server = http.createServer(app);
 
 // One hop (Render) so rate limits key on the client IP, not the proxy.
 app.set('trust proxy', 1);
+
+// API JSON + Socket.io upgrades — CSP is for document responses; omit on the API.
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: process.env.NODE_ENV === 'production' ? undefined : false,
+  }),
+);
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 
 app.use(cors(corsOptions));
 app.use(express.json());
