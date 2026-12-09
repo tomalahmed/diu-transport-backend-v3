@@ -29,9 +29,10 @@ const seatBookingSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// MongoDB partial indexes do not support $ne — enumerate non-cancelled statuses.
+// Align with seatRules ACTIVE_BOOKING_STATUSES: no_show frees the seat for rebooking.
+// MongoDB partial indexes do not support $ne — enumerate occupying statuses only.
 const activeSeatFilter = {
-  status: { $in: ['booked', 'boarded', 'no_show'] },
+  status: { $in: ['booked', 'boarded'] },
 };
 
 seatBookingSchema.index(

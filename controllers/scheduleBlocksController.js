@@ -1,5 +1,18 @@
 const ScheduleBlock = require('../models/ScheduleBlock');
 
+const ALLOWED_DAY_TYPES = new Set(['weekday', 'weekend']);
+
+function mongooseClientMessage(error) {
+  if (error?.name === 'ValidationError') {
+    const first = Object.values(error.errors || {})[0];
+    return first?.message || 'Validation failed';
+  }
+  if (error?.name === 'CastError') {
+    return `Invalid ${error.path || 'value'}`;
+  }
+  return null;
+}
+
 function formatScheduleBlock(block) {
   return {
     id: block._id.toString(),
@@ -38,6 +51,10 @@ async function createScheduleBlock(req, res) {
       return res.status(400).json({ message: 'Missing required schedule fields' });
     }
 
+    if (!ALLOWED_DAY_TYPES.has(dayType)) {
+      return res.status(400).json({ message: 'dayType must be weekday or weekend' });
+    }
+
     const block = await ScheduleBlock.create({
       routeLabel: route,
       routeId,
@@ -51,6 +68,10 @@ async function createScheduleBlock(req, res) {
 
     res.status(201).json(formatScheduleBlock(block));
   } catch (error) {
+    const clientMessage = mongooseClientMessage(error);
+    if (clientMessage) {
+      return res.status(400).json({ message: clientMessage });
+    }
     console.error('createScheduleBlock error:', error);
     res.status(500).json({ message: 'Failed to create schedule block' });
   }
@@ -59,6 +80,10 @@ async function createScheduleBlock(req, res) {
 async function updateScheduleBlock(req, res) {
   try {
     const updates = { ...req.body };
+
+    if (updates.dayType != null && !ALLOWED_DAY_TYPES.has(updates.dayType)) {
+      return res.status(400).json({ message: 'dayType must be weekday or weekend' });
+    }
 
     if (updates.route) {
       updates.routeLabel = updates.route;
@@ -78,6 +103,10 @@ async function updateScheduleBlock(req, res) {
 
     res.json(formatScheduleBlock(block));
   } catch (error) {
+    const clientMessage = mongooseClientMessage(error);
+    if (clientMessage) {
+      return res.status(400).json({ message: clientMessage });
+    }
     console.error('updateScheduleBlock error:', error);
     res.status(500).json({ message: 'Failed to update schedule block' });
   }

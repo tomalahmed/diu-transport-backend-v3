@@ -1,7 +1,7 @@
 const Bus = require('../models/Bus');
 const Route = require('../models/Route');
 
-const RECENT_ACTIVITIES = [
+const DEMO_RECENT_ACTIVITIES = [
   { id: 1, type: 'info', message: 'BUS-001 completed Route 1', time: '5 mins ago' },
   { id: 2, type: 'warning', message: 'BUS-003 delayed by 10 minutes', time: '12 mins ago' },
   { id: 3, type: 'success', message: 'Fleet check completed for Route 2', time: '1 hour ago' },
@@ -40,7 +40,7 @@ async function getStats(req, res) {
         dailyPassengers: '+12% from yesterday',
         busesOnline: `${busesOffline} offline`,
       },
-      recentActivities: RECENT_ACTIVITIES,
+      recentActivities: DEMO_RECENT_ACTIVITIES,
       activeBuses: trackingBuses.map((bus) => ({
         id: bus.busId,
         route: bus.assignedRouteLabel,
@@ -52,6 +52,11 @@ async function getStats(req, res) {
         onTimePerformance: '98.5%',
         totalTrips: '45.2K',
         averageWaitTime: '12 min',
+      },
+      demo: {
+        recentActivities: true,
+        quickStats: true,
+        changes: true,
       },
     });
   } catch (error) {

@@ -32,6 +32,12 @@ async function createUser(req, res) {
       return res.status(400).json({ message: 'Name, email, and password are required' });
     }
 
+    if (role === 'driver') {
+      return res.status(400).json({
+        message: 'Driver accounts cannot be created; there is no driver login portal yet',
+      });
+    }
+
     const existing = await User.findOne({ email: email.toLowerCase().trim() });
     if (existing) {
       return res.status(409).json({ message: 'Email already exists' });
