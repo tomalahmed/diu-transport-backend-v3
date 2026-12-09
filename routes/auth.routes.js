@@ -6,10 +6,12 @@ const { authMiddleware } = require('../middleware/auth');
 
 const router = express.Router();
 
+/** Production stays strict; SQA E2E sets SQA_RELAX_RATE_LIMIT=1 for multi-browser runs. */
 function authLimiter(limit) {
+  const relaxed = process.env.SQA_RELAX_RATE_LIMIT === '1';
   return rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit,
+    limit: relaxed ? Math.max(limit, 1000) : limit,
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'Too many attempts. Please try again later.' },
